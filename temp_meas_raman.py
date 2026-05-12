@@ -44,7 +44,7 @@ wR = np.linspace(6.833e9, 6.835e9, 201)*2*np.pi
 p0 = g * tfall*mRb
 tau = 16e-6
 T = 10e-6
-sT = np.sqrt(kb*T/mRb)
+sT = np.sqrt(kb*T*mRb)
 
 plt.plot(wR/2/np.pi/1e9, S_wR_vec(wR, tau, p0, sT))
 plt.xlabel("vR, [GHz]")
