@@ -5,7 +5,7 @@ from scipy.integrate import simpson
 
 
 def d(p, wR): # detuning of raman freq from transition freq, no recoil effect 
-    return -p*2*k/mRb + wR - w0 # возмодно у p знак другой
+    return -p*2*k/mRb + wR - w0 # question to sign +-p
 
 def Weff(p, wR): # effective Rabi freq
     return np.sqrt((W1**2/D - W2**2/D  - d(p, wR))**2 + 4*W1**2*W2**2/D**2)
@@ -43,16 +43,6 @@ D_p = 7.7e-27 * 4 # momentum width based on T = 10 mkK and for p
 nc = 300
 
 
-# func_S_wR_demonstaration
-# tfall = 12e-3
-# wR = np.linspace(6.833e9, 6.835e9, 201)*2*np.pi
-# p0 = g * tfall*mRb
-# tau = 16e-6
-# T = 10e-6
-# sT = np.sqrt(kb*T*mRb)
-# plt.plot(wR/2/np.pi/1e9, S_wR_vec(wR, tau, p0, sT))
-
-
 
 # data import and preprocessing
 scan, roi = np.loadtxt('data_-k_60_us.csv', delimiter=',', skiprows=1, unpack=True)
@@ -67,27 +57,41 @@ scan = scan.reshape((cycles, points))
 
 signal = np.mean(roi, axis=0)
 freq = np.mean(scan, axis=0)
+wR = freq*2*np.pi
+
+# func_S_wR_demonstration
+# tfall = 12e-3
+#p0 = g * tfall*mRb
+wc = freq[np.argmax(signal)] * 2*np.pi
+p0 = -(w0 - wc)/2/k*mRb # question to sign, _ - to make curve_fit
+tau = 16e-6
+TK = 7e-6
+sT = np.sqrt(kb*TK*mRb)
+A = 2439
+B = 0.03
+#plt.plot(wR/2/np.pi/1e9, A*S_wR_vec(wR, tau, p0, sT) + B, color="blue", label="adjuster")
+print("adjust", A, B, tau, p0, sT)
 
 # fit 
 
 # fit parameters
-A0 = np.max(signal) - np.min(signal)
-wc = freq[np.argmax(signal)]
-sT0 = (freq[-1] - freq[0])/4 * 2*np.pi/2/k
+wc = freq[np.argmax(signal)] * 2*np.pi
+sT0 = (freq[-1] - freq[0])/4 * 2*np.pi/2/k*mRb
 B0 = np.min(signal)
-
 tau0 = 16e-6
-p0_0 = (w0 - wc)/2/k*mRb # question to sign, _ - to make curve_fit
+p0_0 = -(w0 - wc)/2/k*mRb # question to sign, _ - to make curve_fit
+A0 = (np.max(signal) - B0)/S_wR_vec(wc, tau0, p0_0, sT0) # quite important parameter
+print("guess =", A0, B0, tau0, p0_0, sT0)
 
-wR = freq*2*np.pi
 popt, pcov = curve_fit(fitf, wR, signal, p0=[A0, B0, tau0, p0_0, sT0])
 A, B, tau, p0_, sT = popt
-
+print("res =", A, B, tau, p0_, sT)
+print("TK=", sT**2/mRb/kb*1e6, "mkK")
 # plot
 
-plt.plot(freq/1e9, signal, label="data")
-plt.plot(freq/1e9, fitf(wR, A0, B0, tau0, p0_0, sT0), label="initial parameters")
-plt.plot(freq/1e9, fitf(wR, A, B, tau, p0_, sT), label="fit")
+plt.plot(freq/1e9, signal, label="data", color="black")
+#plt.plot(freq/1e9, fitf(wR, A0, B0, tau0, p0_0, sT0), label="initial parameters", color="red")
+plt.plot(freq/1e9, fitf(wR, A, B, tau, p0_, sT), label="fit", color="green")
 
 plt.xlabel("vR, [GHz]")
 plt.ylabel("Signal")
