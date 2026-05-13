@@ -3,6 +3,7 @@ import matplotlib.pyplot as plt
 from scipy.optimize import curve_fit
 from scipy.integrate import simpson
 
+# sign before p can significantly influence on fit result
 
 def d(p, wR): # detuning of raman freq from transition freq, no recoil effect 
     return -p*2*k/mRb + wR - w0 # question to sign +-p
@@ -45,7 +46,7 @@ nc = 300
 
 
 # data import and preprocessing
-scan, roi = np.loadtxt('data_-k_60_us.csv', delimiter=',', skiprows=1, unpack=True)
+scan, roi = np.loadtxt('data_-k_0_us.csv', delimiter=',', skiprows=1, unpack=True)
 
 points = 201
 
