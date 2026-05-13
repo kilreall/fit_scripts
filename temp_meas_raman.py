@@ -14,17 +14,15 @@ def Weff(p, wR): # effective Rabi freq
 def P2_p(p, wR, tau, p0, sT):
     Wef = Weff(p, wR)
     return 4*W1**2*W2**2/np.sqrt(np.pi)/sT/Wef**2/D**2 * np.exp(-(p-p0)**2/sT**2) * np.sin(Wef*tau/2)**2
-P2_p_vec = np.vectorize(P2_p)
 
 def S_wR(wR, tau, p0, sT):
-    p = np.linspace(p0 - D_p, p0 + D_p, nc)
-    P2p = P2_p_vec(p, wR, tau, p0, sT)
-    return simpson(y=P2p, x=p)
-S_wR_vec = np.vectorize(S_wR)
+    P2p = P2_p(p[None, :], wR[:, None], tau, p0, sT)
+    return simpson(y=P2p, x=p, axis=1)
+
 
 def fitf(wR, A, B, tau, p0, sT):
-    return A*S_wR_vec(wR, tau, p0, sT) + B
-
+    S_vals = S_wR(wR, tau, p0, sT)
+    return A * S_vals + B
 
 # constants
 w0 = 6.834e9*2*np.pi # 2pi?
@@ -46,7 +44,7 @@ nc = 300
 
 
 # data import and preprocessing
-scan, roi = np.loadtxt('data_-k_0_us.csv', delimiter=',', skiprows=1, unpack=True)
+scan, roi = np.loadtxt('data_-k_60_us.csv', delimiter=',', skiprows=1, unpack=True)
 
 points = 201
 
@@ -65,6 +63,7 @@ wR = freq*2*np.pi
 #p0 = g * tfall*mRb
 wc = freq[np.argmax(signal)] * 2*np.pi
 p0 = -(w0 - wc)/2/k*mRb # question to sign, _ - to make curve_fit
+p = np.linspace(p0 - D_p, p0 + D_p, nc) # p grid
 tau = 16e-6
 TK = 7e-6
 sT = np.sqrt(kb*TK*mRb)
@@ -81,7 +80,8 @@ sT0 = (freq[-1] - freq[0])/4 * 2*np.pi/2/k*mRb
 B0 = np.min(signal)
 tau0 = 16e-6
 p0_0 = -(w0 - wc)/2/k*mRb # question to sign, _ - to make curve_fit
-A0 = (np.max(signal) - B0)/S_wR_vec(wc, tau0, p0_0, sT0) # quite important parameter
+p = np.linspace(p0_0 - D_p, p0_0 + D_p, nc) # p grid
+A0 = (np.max(signal) - B0) / S_wR(np.array([wc]), tau0, p0_0, sT0)[0] # quite important parameter
 print("guess =", A0, B0, tau0, p0_0, sT0)
 
 popt, pcov = curve_fit(fitf, wR, signal, p0=[A0, B0, tau0, p0_0, sT0])
